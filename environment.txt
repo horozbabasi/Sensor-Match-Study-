@@ -20,3 +20,11 @@ ENVIRONMENT
   PIL                   : 11.3.0
   matplotlib            : 3.10.0
 ==========================================================
+
+NINE-BAND EUROSAT CONFIGURATIONS (180 main-grid and 20 augmentation-tier runs)
+==========================================================
+  python                : 3.12.16
+  gpu                   : NVIDIA A100-SXM4-40GB
+  host cpu              : AMD EPYC 7713
+  everything else       : as above
+==========================================================

@@ -290,7 +290,7 @@ for cid, label, colour, marker, style in [
             ls=style, label=label, ms=4)
 
 ax.axhline(0, color="k", lw=0.8)
-ax.text(0.02, -0.038, "fine-tuning hurts", color=RED, fontsize=9)
+ax.text(3.1, -0.04, "fine-tuning hurts", color=RED, fontsize=9)
 axis_setup(ax, "accuracy gain from fine-tuning (Stage 2 − Stage 1)")
 ax.legend(fontsize=7.5, loc="upper left")
 fig.tight_layout()
