@@ -6,7 +6,7 @@ differ by one or two units in the last place (Online Resource 1, Section S1.8). 
 AVX-512 values at exactly those positions for the five seeds; make.py regenerates it on an Intel processor with
 AVX-512 (PyTorch 2.11.0, torchvision 0.26.0).
 
-Use right after the model is built, before training:
+Applied after the model is built and before training:
 
     utils.set_seed(seed)
     model = models.build_model("swin_b", "scratch", 10, channel_mode="ms9")

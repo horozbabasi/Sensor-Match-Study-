@@ -1,9 +1,10 @@
-"""Sensor-Match paper: recompute every test added to the manuscript since the first PFG submission.
+"""Recompute the statistical tests that are derived from the per-run results.
 
-The released statistics (results/seed_tests.csv, results/mcnemar_pvalues.csv) cover the pairwise
-configuration tests. The resubmission adds tests that are computed from the released per-run results
-rather than taken from those files. This script recomputes all of them, so that the paper's statement that
-every reported quantity can be recomputed from the released artifacts covers them too.
+The released statistics (results/seed_tests.csv, results/mcnemar_pvalues.csv) cover the pairwise configuration
+tests. Several tests in the manuscript are computed from the released per-run results rather than taken from
+those files: the EuroSAT factorial effects, the RESISC45 calibration gap, the change between the stages and
+the protocol comparison. This script recomputes them, so that every reported quantity can be recomputed from
+the released artifacts.
 
     python sensor_match_added_tests.py [path/to/results]     (default: ./results)
 
@@ -146,7 +147,7 @@ for bb in BACKBONES:
 out = pd.DataFrame(rows)
 out.to_csv(os.path.join(RES, "added_tests.csv"), index=False)
 
-# ---------------------------------------------------------------- summary, in the terms the manuscript uses
+# Summary, in the terms of the manuscript
 def count(family, test):
     d = out[(out.family == family) & (out.test == test)]
     sig = d[d.p_holm < 0.05]

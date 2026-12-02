@@ -1,19 +1,24 @@
-"""
-Regenerate every figure in the paper from the released result files.
+"""Figures of the paper, regenerated from the released result files.
 
     python make_figures.py [path]     # default: ./release
 
-`path` may be either the unzipped release folder or the .zip archive itself --
-the script reads the CSVs straight out of the zip, so unzipping is optional.
-Only the files in results/ are read; fig1..fig8 are written to ./figures.
-Nothing is retrained and no model is loaded: each figure is a plot of numbers that
-are already in the archive.
+`path` is the unzipped release folder or the .zip archive itself; the CSVs are
+read directly from the archive. Only the files in results/ are read, the
+figures are written to ./figures, and no model is loaded or retrained.
 
-Fig. 6 is deliberately absent. It shows validation accuracy at every epoch, and
-per-epoch histories were never written to disk -- only the final per-run metrics
-were. It is the one figure in the paper that cannot be rebuilt from the release.
+    fig1.png   Online Resource 1, Fig. S1   accuracy against label budget
+    fig2.png   Online Resource 1, Fig. S2   EuroSAT factorial effects
+    fig3.png   Online Resource 1, Fig. S3   RESISC45, input held constant
+    fig4.png   Fig. 2                       SatlasPretrain minus ImageNet
+    fig5.png   Online Resource 1, Fig. S4   expected calibration error
+    fig7.png   Fig. 5                       accuracy gained by fine-tuning
+    fig8.png   Online Resource 1, Fig. S6   RESISC45 per-class F1
 
-Figure sizes below reproduce the images embedded in the manuscript exactly.
+Online Resource 1, Fig. S5 (validation accuracy across both stages) is rebuilt
+by fig_s5.py from the per-run curve images, because per-epoch histories were
+not stored as numbers. Figs. 1, 3 and 4 show imagery and are not produced from
+the result files. The figure sizes match the images in the manuscript.
+
 Requires: numpy, pandas, matplotlib.
 """
 
@@ -24,19 +29,17 @@ import zipfile
 import numpy as np
 import pandas as pd
 import matplotlib
-matplotlib.use("Agg")            # render to file; no interactive window needed
+matplotlib.use("Agg")            # non-interactive backend
 import matplotlib.pyplot as plt
 
-# --------------------------------------------------------------------------
 # Setup
-# --------------------------------------------------------------------------
 ROOT = sys.argv[1] if len(sys.argv) > 1 else "release"   # release folder, or the .zip itself
 OUT = "figures"
 os.makedirs(OUT, exist_ok=True)
 
 plt.rcParams.update({"font.size": 10, "font.family": "DejaVu Sans"})
 
-# One colour per pretraining source, kept identical across every figure:
+# One colour per pretraining source, the same in every figure:
 RED = "#b03a2e"   # SatlasPretrain
 BLU = "#1f5f8b"   # ImageNet
 GRN = "#1e8449"   # SatlasPretrain aerial (the sensor-matched checkpoint)
@@ -46,9 +49,7 @@ GRY = "grey"      # random initialization
 K = ["5", "10", "25", "50", "100", "full"]
 x = np.arange(6)
 
-# --------------------------------------------------------------------------
-# Load the per-run results and average over the five seeds
-# --------------------------------------------------------------------------
+# Per-run results, averaged over the five seeds
 # Each CSV holds one row per (configuration, label budget, seed) run.
 def load(name):
     """Read results/<name> from either an unzipped folder or the .zip archive."""
@@ -90,11 +91,9 @@ def panel_letter(ax, text):
             fontsize=11, fontweight="bold", va="top", ha="left")
 
 
-# --------------------------------------------------------------------------
-# Fig. 1 -- accuracy against label budget, every configuration, both datasets
-# --------------------------------------------------------------------------
-# Line style carries meaning: solid = 9-band or sensor-matched, dashed = 3-band
-# or sensor-mismatched, dotted grey = trained from scratch.
+# fig1.png (Online Resource 1, Fig. S1): accuracy against label budget
+# Line styles: solid, 9-band or sensor-matched; dashed, 3-band or
+# sensor-mismatched; dotted grey, random initialization.
 fig, axs = plt.subplots(1, 2, figsize=(11.90, 4.485), dpi=300)
 
 eurosat_lines = [
@@ -134,13 +133,11 @@ fig.tight_layout()
 fig.savefig(f"{OUT}/fig1.png", dpi=300)
 plt.close(fig)
 
-# --------------------------------------------------------------------------
-# Fig. 2 -- the 2x2 factorial on EuroSAT, one panel per backbone
-# --------------------------------------------------------------------------
-# Four arms: Satlas/ImageNet crossed with 9-band/3-band. From those four means:
-#   source effect   = average gain from Satlas over ImageNet
-#   spectral effect = average gain from 9 bands over 3 bands
-#   interaction     = how much the spectral gain depends on the source
+# fig2.png (Online Resource 1, Fig. S2): EuroSAT factorial effects by backbone
+# From the means of the four arms (SatlasPretrain or ImageNet, 9 or 3 bands):
+#   source effect   = mean gain of SatlasPretrain over ImageNet
+#   spectral effect = mean gain of 9 bands over 3 bands
+#   interaction     = spectral gain under SatlasPretrain minus under ImageNet
 fig, axs = plt.subplots(1, 2, figsize=(11.90, 4.29), dpi=300)
 
 for ax, backbone, letter in zip(axs, ["resnet50", "swin_b"], ["(a)", "(b)"]):
@@ -164,11 +161,9 @@ fig.tight_layout()
 fig.savefig(f"{OUT}/fig2.png", dpi=300)
 plt.close(fig)
 
-# --------------------------------------------------------------------------
-# Fig. 3 -- the sensor-match result, with input configuration held constant
-# --------------------------------------------------------------------------
-# All four arms are Swin-B on identical 3-channel RGB input, so the only thing
-# that varies is which checkpoint the weights came from.
+# fig3.png (Online Resource 1, Fig. S3): RESISC45, input held constant
+# All four arms are Swin-B on the same three-channel RGB input, so only the
+# source of the weights varies.
 fig, ax = plt.subplots(figsize=(7.10, 4.49), dpi=300)
 
 for cid, label, colour, marker, style in [
@@ -180,7 +175,7 @@ for cid, label, colour, marker, style in [
     ax.plot(x, R.loc[cid].values, marker=marker, color=colour,
             ls=style, label=label, lw=2, ms=5)
 
-# Double-headed arrow at k=5 measuring the matched-vs-mismatched gap.
+# Double-headed arrow at k = 5: matched minus mismatched checkpoint.
 aerial_5 = R.loc["swin_b_satlas-aerial_rgb3", "5"]
 s2_5 = R.loc["swin_b_satlas-rgb_rgb3", "5"]
 ax.annotate("", xy=(0, aerial_5), xytext=(0, s2_5),
@@ -194,10 +189,8 @@ fig.tight_layout()
 fig.savefig(f"{OUT}/fig3.png", dpi=300)
 plt.close(fig)
 
-# --------------------------------------------------------------------------
-# Fig. 4 -- SatlasPretrain minus ImageNet, paired arm by arm
-# --------------------------------------------------------------------------
-# Above zero means geospatial pretraining helped; below zero means it hurt.
+# fig4.png (Fig. 2): SatlasPretrain minus ImageNet, arm by arm
+# Positive values favour SatlasPretrain.
 fig, axs = plt.subplots(1, 2, figsize=(11.90, 4.485), dpi=300)
 
 for satlas, imnet, label, colour, style in [
@@ -227,11 +220,8 @@ fig.tight_layout()
 fig.savefig(f"{OUT}/fig4.png", dpi=300)
 plt.close(fig)
 
-# --------------------------------------------------------------------------
-# Fig. 5 -- expected calibration error against label budget
-# --------------------------------------------------------------------------
-# Lower is better: ECE is the gap between a model's confidence and how often
-# it is actually right.
+# fig5.png (Online Resource 1, Fig. S4): expected calibration error
+# Lower is better; ECE measures the gap between confidence and accuracy.
 fig, axs = plt.subplots(1, 2, figsize=(11.90, 4.29), dpi=300)
 
 for cid, label, colour, marker, style in [
@@ -265,15 +255,11 @@ fig.tight_layout()
 fig.savefig(f"{OUT}/fig5.png", dpi=300)
 plt.close(fig)
 
-# --------------------------------------------------------------------------
-# Fig. 6 -- not reproducible here (see the module docstring)
-# --------------------------------------------------------------------------
+# Online Resource 1, Fig. S5 is rebuilt by fig_s5.py.
 
-# --------------------------------------------------------------------------
-# Fig. 7 -- what unfreezing the backbone is worth, on EuroSAT
-# --------------------------------------------------------------------------
-# Stage 2 accuracy minus Stage 1 accuracy. Negative means fine-tuning made the
-# frozen representation worse.
+# fig7.png (Fig. 5): accuracy gained by unfreezing the backbone, EuroSAT
+# Stage-2 minus Stage-1 accuracy; negative values mean that fine-tuning lowered
+# the accuracy reached by frozen transfer.
 fig, ax = plt.subplots(figsize=(7.90, 4.385), dpi=300)
 gain = (acc - frozen).loc["eurosat"]
 
@@ -297,11 +283,9 @@ fig.tight_layout()
 fig.savefig(f"{OUT}/fig7.png", dpi=300)
 plt.close(fig)
 
-# --------------------------------------------------------------------------
-# Fig. 8 -- per-class F1 on RESISC45, full labels, seed 42
-# --------------------------------------------------------------------------
-# Classes are sorted by the matched aerial arm, so the hardest classes sit on
-# the left. The scratch line shows how uneven performance is without pretraining.
+# fig8.png (Online Resource 1, Fig. S6): RESISC45 per-class F1, full labels
+# Classes are sorted by the F1 of the matched aerial arm, hardest on the left;
+# the line for random initialization shows the spread without pretraining.
 per_class = load("per_class_f1.csv")
 subset = per_class[
     (per_class.dataset == "resisc45")
@@ -330,4 +314,4 @@ fig.tight_layout()
 fig.savefig(f"{OUT}/fig8.png", dpi=300)
 plt.close(fig)
 
-print(f"Wrote fig1-fig5, fig7 and fig8 to {OUT}/ (Fig. 6 is not reproducible from the release).")
+print(f"Wrote fig1-fig5, fig7 and fig8 to {OUT}/.")
